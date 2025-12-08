@@ -1,72 +1,60 @@
 <?php
-# user.class.php - user authentication class
-# Created by: Michael Monteith
-# Updated: (today)
+// includes/classes/user.class.php
 
-/*
-    User Authentication (user.class.php):
-    ◦ Handle user login/logout with PDO and sessions.
-*/
+class User {
+    /** @var PDO|null */
+    protected $pdo;
 
-class User
-{
-    private $db;
-
-    public function __construct($db)
-    {
-        $this->db = $db;
-        if (session_status() === PHP_SESSION_NONE) {
-            session_start();
-        }
+    public function __construct(PDO $pdo = null) {
+        $this->pdo = $pdo;
     }
 
-    public function login($username, $password)
-    {
-        try {
-            // Prepare statement to prevent SQL injection
-            $stmt = $this->db->prepare("SELECT id, username, password FROM users WHERE username = :username LIMIT 1");
-            $stmt->bindParam(':username', $username, PDO::PARAM_STR);
-            $stmt->execute();
-
-            $user = $stmt->fetch(PDO::FETCH_ASSOC);
-
-            if ($user && password_verify($password, $user['password'])) {
-                // Set session variables
-                $_SESSION['user_id'] = $user['id'];
-                $_SESSION['username'] = $user['username'];
-
-                // Redirect to dashboard
-                header("Location: dashboard.php");
-                exit;
-            } else {
-                return false; // invalid credentials
-            }
-        } catch (PDOException $e) {
-            die("Login failed: " . $e->getMessage());
+    public function getByEmail(string $email) {
+        if (!$this->pdo) {
+            throw new RuntimeException('User class missing PDO instance');
         }
+        $stmt = $this->pdo->prepare('SELECT * FROM users WHERE email = :email LIMIT 1');
+        $stmt->execute([':email' => $email]);
+        return $stmt->fetch(PDO::FETCH_ASSOC);
     }
 
-    public function logout()
-    {
-        // Clear session data
+    public function getByUsername(string $username) {
+        if (!$this->pdo) {
+            throw new RuntimeException('User class missing PDO instance');
+        }
+        $stmt = $this->pdo->prepare('SELECT * FROM users WHERE username = :username LIMIT 1');
+        $stmt->execute([':username' => $username]);
+        return $stmt->fetch(PDO::FETCH_ASSOC);
+    }
+
+    public function login(string $username, string $password) {
+        $user = $this->getByUsername($username);
+        if (!$user) return false;
+        if (!password_verify($password, $user['password'])) return false;
+        // Optionally rehash
+        if (password_needs_rehash($user['password'], PASSWORD_DEFAULT)) {
+            $newHash = password_hash($password, PASSWORD_DEFAULT);
+            $stmt = $this->pdo->prepare('UPDATE users SET password = :pw WHERE id = :id');
+            $stmt->execute([':pw' => $newHash, ':id' => $user['id']]);
+        }
+        $_SESSION['user_id'] = $user['id'];
+        $_SESSION['username'] = $user['username'];
+        return true;
+    }
+
+    public function logout() {
         $_SESSION = [];
-        if (ini_get("session.use_cookies")) {
+        if (ini_get('session.use_cookies')) {
             $params = session_get_cookie_params();
             setcookie(session_name(), '', time() - 42000,
-                $params["path"], $params["domain"],
-                $params["secure"], $params["httponly"]
+                $params['path'], $params['domain'],
+                $params['secure'], $params['httponly']
             );
         }
         session_destroy();
-
-        // Redirect to login page
-        header("Location: login.php");
-        exit;
     }
 
-    public function isLoggedIn()
-    {
-        return isset($_SESSION['user_id']);
+    public function isLoggedIn(): bool {
+        return !empty($_SESSION['user_id']);
     }
 }
-?>
