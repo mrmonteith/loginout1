@@ -3,6 +3,9 @@
 require_once __DIR__ . '/includes/config.php';
 session_start();
 
+// Determine where "Home" should point: dashboard if logged in, otherwise login
+$homeLink = isset($_SESSION['user_id']) ? 'dashboard.php' : 'login.php';
+
 // Ensure a CSRF token exists
 if (empty($_SESSION['csrf'])) {
     $_SESSION['csrf'] = bin2hex(random_bytes(16));
@@ -33,7 +36,7 @@ $sent = isset($_GET['sent']);
   <div class="container">
     <header>
       <nav>
-        <a href="index.php">Home</a>
+        <a href="<?php echo htmlspecialchars($homeLink, ENT_QUOTES); ?>">Home</a>
       </nav>
     </header>
 
@@ -41,7 +44,7 @@ $sent = isset($_GET['sent']);
 
     <?php if ($sent): ?>
       <p>If an account with that email exists, a reset link has been sent.</p>
-      <p class="meta"><a href="login.php">← Back to home</a></p>
+      <p class="meta"><a href="<?php echo htmlspecialchars($homeLink, ENT_QUOTES); ?>">← Back to home</a></p>
     <?php else: ?>
       <p>Enter the email address for your account and we'll send a link to reset your password.</p>
 
@@ -52,7 +55,7 @@ $sent = isset($_GET['sent']);
         <button type="submit">Send reset link</button>
       </form>
 
-      <p class="meta"><a href="index.php">← Back to home</a></p>
+      <p class="meta"><a href="<?php echo htmlspecialchars($homeLink, ENT_QUOTES); ?>">← Back to home</a></p>
     <?php endif; ?>
   </div>
 </body>
