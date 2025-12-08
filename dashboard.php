@@ -1,37 +1,32 @@
 <?php
-# dashboard.php - 
+# dashboard.php - protected dashboard page
 # Created by: Michael Monteith
-# Creaded: 3/24/24
+# Updated: 12/8/25
 
-/* 
-
+/*
 Protected Page (dashboard.php):
-◦ Create a protected page that requires authentication.
-◦ Check if the user is logged in; if not, redirect to the login page.
-
+◦ Requires authentication.
+◦ Uses auth.php include to enforce login.
 */
 
-//    session_start();
-//    if (!isset($_SESSION['user_id']))
-//   {
-//        header("Location: login.php");
-//        exit;
-//    }
+require_once __DIR__ . '/includes/auth.php';
 ?>
 
-<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Frameset//EN" "http://www.w3.org/TR/html4/frameset.dtd">
-<html>
-    <head>
-        <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
-        <title>Login Page</title>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Dashboard</title>
+</head>
+<body>
+    <h1>Welcome to the Dashboard!</h1>
 
-    </head>
+    <?php if (isset($_SESSION['username'])): ?>
+        <p>Hello, <?php echo htmlspecialchars($_SESSION['username']); ?>!</p>
+    <?php endif; ?>
 
-    <body>
+    <p>This is a protected area. Only logged‑in users can see this content.</p>
 
-        <!-- Your dashboard content here -->
-        <h1>Welcome to the Dashboard!</h1>
-        <a href="logout.php">Log Out</a>
-
-    </body>
+    <a href="logout.php">Log Out</a>
+</body>
 </html>
